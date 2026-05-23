@@ -1,0 +1,283 @@
+/* ===== NEXUS Theme Variables ===== */
+
+.nx-theme-dark {
+  --nx-bg: #020308;
+  --nx-bg-surface: rgba(8, 14, 34, 0.92);
+  --nx-bg-glass: rgba(10, 18, 42, 0.55);
+  --nx-ink: #e8efff;
+  --nx-ink-dim: #8a98c4;
+  --nx-ink-mute: #4a5680;
+  --nx-accent: #00e5ff;
+  --nx-accent-2: #8a5cff;
+  --nx-accent-3: #ff3df0;
+  --nx-border: rgba(120, 180, 255, 0.14);
+  --nx-border-strong: rgba(120, 200, 255, 0.32);
+  --nx-glow: rgba(0, 229, 255, 0.08);
+  --nx-shadow: rgba(0, 0, 0, 0.5);
+}
+
+.nx-theme-light {
+  --nx-bg: #f8fafc;
+  --nx-bg-surface: rgba(255, 255, 255, 0.92);
+  --nx-bg-glass: rgba(255, 255, 255, 0.7);
+  --nx-ink: #1a202c;
+  --nx-ink-dim: #4a5568;
+  --nx-ink-mute: #a0aec0;
+  --nx-accent: #0891b2;
+  --nx-accent-2: #7c3aed;
+  --nx-accent-3: #ec4899;
+  --nx-border: rgba(0, 0, 0, 0.08);
+  --nx-border-strong: rgba(0, 0, 0, 0.15);
+  --nx-glow: rgba(8, 145, 178, 0.06);
+  --nx-shadow: rgba(0, 0, 0, 0.08);
+}
+
+/* ===== tldraw Theme Overrides ===== */
+
+.nx-theme-dark .tl-theme__dark {
+  --color-background: var(--nx-bg);
+  --color-text: var(--nx-ink);
+  --color-low: #06091a;
+}
+
+.nx-theme-light .tl-theme__light {
+  --color-background: var(--nx-bg);
+  --color-text: var(--nx-ink);
+}
+
+/* ===== Toolbar & Panel Glass Styling ===== */
+
+.nx-theme-dark .tlui-toolbar__inner,
+.nx-theme-dark .tlui-style-panel,
+.nx-theme-dark .tlui-popover__content,
+.nx-theme-dark .tlui-menu,
+.nx-theme-dark .tlui-toolbar__extras,
+.nx-theme-dark .tlui-navigation-panel {
+  background: var(--nx-bg-surface) !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 8px 40px var(--nx-shadow), 0 0 30px var(--nx-glow);
+  color: var(--nx-ink) !important;
+}
+
+.nx-theme-light .tlui-toolbar__inner,
+.nx-theme-light .tlui-style-panel,
+.nx-theme-light .tlui-popover__content,
+.nx-theme-light .tlui-menu,
+.nx-theme-light .tlui-toolbar__extras,
+.nx-theme-light .tlui-navigation-panel {
+  background: var(--nx-bg-surface) !important;
+  border: 1px solid var(--nx-border-strong) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 20px var(--nx-shadow);
+  color: var(--nx-ink) !important;
+}
+
+/* ===== Button States ===== */
+
+.nx-theme-dark .tlui-button:not([class*="color"]):not(.tlui-button-grid__button) {
+  color: var(--nx-ink-dim) !important;
+}
+.nx-theme-dark .tlui-button:not([class*="color"]):not(.tlui-button-grid__button):hover {
+  color: var(--nx-accent) !important;
+  background: var(--nx-glow) !important;
+}
+.nx-theme-dark .tlui-button:not([class*="color"]):not(.tlui-button-grid__button)[data-state="selected"] {
+  color: var(--nx-accent) !important;
+}
+
+.nx-theme-light .tlui-button:not([class*="color"]):not(.tlui-button-grid__button) {
+  color: var(--nx-ink-dim) !important;
+}
+.nx-theme-light .tlui-button:not([class*="color"]):not(.tlui-button-grid__button):hover {
+  color: var(--nx-accent) !important;
+  background: var(--nx-glow) !important;
+}
+.nx-theme-light .tlui-button:not([class*="color"]):not(.tlui-button-grid__button)[data-state="selected"] {
+  color: var(--nx-accent) !important;
+}
+
+/* ===== Canvas Nav ===== */
+
+.nx-canvas-nav {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  z-index: 999;
+  pointer-events: none;
+  background: var(--nx-bg-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--nx-border);
+  border-radius: 10px;
+}
+
+.nx-canvas-nav > * {
+  pointer-events: auto;
+}
+
+.nx-canvas-nav__logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--nx-ink);
+  letter-spacing: 0.05em;
+}
+
+/* ===== Theme Toggle ===== */
+
+.nx-theme-toggle {
+  background: var(--nx-bg-glass);
+  border: 1px solid var(--nx-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  color: var(--nx-ink);
+  font-size: 16px;
+  line-height: 1;
+  transition: border-color 0.2s, background 0.2s;
+}
+.nx-theme-toggle:hover {
+  border-color: var(--nx-border-strong);
+  background: var(--nx-glow);
+}
+
+/* ===== PromptBar (Top Center) ===== */
+
+.nx-prompt-bar {
+  position: absolute !important;
+  top: 16px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  gap: 10px !important;
+  align-items: center !important;
+  padding: 12px 20px !important;
+  border-radius: 16px !important;
+  background: rgba(8, 14, 34, 0.92) !important;
+  backdrop-filter: blur(20px) saturate(160%) !important;
+  border: 1px solid rgba(120, 200, 255, 0.32) !important;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0, 229, 255, 0.08), inset 0 1px 0 rgba(255,255,255,0.05) !important;
+}
+
+.nx-theme-light .nx-prompt-bar {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04) !important;
+}
+
+.nx-prompt-bar__input {
+  width: 340px !important;
+  padding: 11px 16px !important;
+  border: 1px solid rgba(120, 180, 255, 0.2) !important;
+  border-radius: 10px !important;
+  font-size: 14px !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  outline: none !important;
+  background: rgba(0, 0, 0, 0.3) !important;
+  color: #e8efff !important;
+  transition: border-color 0.2s, box-shadow 0.2s !important;
+}
+.nx-theme-light .nx-prompt-bar__input {
+  background: rgba(0, 0, 0, 0.03) !important;
+  color: #1a202c !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+.nx-prompt-bar__input::placeholder {
+  color: #4a5680 !important;
+}
+.nx-theme-light .nx-prompt-bar__input::placeholder {
+  color: #a0aec0 !important;
+}
+.nx-prompt-bar__input:focus {
+  border-color: #00e5ff !important;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.1) !important;
+}
+.nx-theme-light .nx-prompt-bar__input:focus {
+  border-color: #0891b2 !important;
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1) !important;
+}
+
+.nx-prompt-bar__submit {
+  padding: 11px 24px !important;
+  border: none !important;
+  border-radius: 10px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  font-family: 'Syne', sans-serif !important;
+  cursor: pointer !important;
+  color: white !important;
+  background: linear-gradient(135deg, #00e5ff, #8a5cff) !important;
+  transition: transform 0.15s, box-shadow 0.2s !important;
+  box-shadow: 0 4px 16px rgba(0, 229, 255, 0.25) !important;
+  letter-spacing: 0.02em !important;
+}
+.nx-prompt-bar__submit:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 24px rgba(0, 229, 255, 0.35) !important;
+}
+.nx-prompt-bar__submit:disabled {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.nx-theme-light .nx-prompt-bar__submit {
+  background: linear-gradient(135deg, #0891b2, #7c3aed) !important;
+  box-shadow: 0 4px 16px rgba(8, 145, 178, 0.2) !important;
+}
+
+.nx-prompt-bar__settings {
+  background: transparent !important;
+  border: 1px solid rgba(120, 180, 255, 0.2) !important;
+  border-radius: 10px !important;
+  padding: 9px 12px !important;
+  cursor: pointer !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  color: #8a98c4 !important;
+  transition: border-color 0.2s, color 0.2s, background 0.2s !important;
+}
+.nx-prompt-bar__settings:hover {
+  border-color: rgba(120, 200, 255, 0.4) !important;
+  color: #00e5ff !important;
+  background: rgba(0, 229, 255, 0.05) !important;
+}
+.nx-prompt-bar__settings--active {
+  border-color: #00e5ff !important;
+  color: #00e5ff !important;
+  background: rgba(0, 229, 255, 0.08) !important;
+}
+.nx-theme-light .nx-prompt-bar__settings {
+  color: #4a5568 !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+.nx-theme-light .nx-prompt-bar__settings:hover {
+  color: #0891b2 !important;
+  border-color: #0891b2 !important;
+}
+
+/* ===== Animated gradient border keyframe ===== */
+@keyframes nx-glow-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+.nx-prompt-bar::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 17px;
+  background: linear-gradient(135deg, rgba(0,229,255,0.3), rgba(138,92,255,0.3), rgba(255,61,240,0.2));
+  z-index: -1;
+  animation: nx-glow-pulse 3s ease-in-out infinite;
+  pointer-events: none;
+}
+.nx-theme-light .nx-prompt-bar::before {
+  background: linear-gradient(135deg, rgba(8,145,178,0.15), rgba(124,58,237,0.15));
+  animation: nx-glow-pulse 4s ease-in-out infinite;
+}
