@@ -71,3 +71,42 @@ Copy `.env.example` to `.env` and fill in your API keys:
 
 ```bash
 cp .env.example .env
+```
+
+## Setup auth & payments
+
+The app requires users to sign in with Google and gives each account **5 free
+research runs**. After that, an unlimited monthly subscription is required,
+billed through Stripe.
+
+### 1. Google OAuth (login)
+
+1. Go to [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials).
+2. Create an **OAuth client ID** of type *Web application*.
+3. Add this **Authorized redirect URI**:
+   `http://localhost:8000/api/auth/google/callback`
+4. Copy the client id/secret into `.env` as `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET`.
+5. Set `SESSION_SECRET` to a long random string.
+
+### 2. Stripe (subscriptions)
+
+1. In the [Stripe dashboard](https://dashboard.stripe.com) create a **Product**
+   with a recurring monthly **Price**, and copy the price id into `STRIPE_PRICE_ID`.
+2. Copy your test secret key into `STRIPE_SECRET_KEY` (starts with `sk_test_`).
+3. For local webhooks, run the Stripe CLI:
+   ```bash
+   stripe listen --forward-to localhost:8000/api/billing/webhook
+   ```
+   Copy the printed signing secret (`whsec_...`) into `STRIPE_WEBHOOK_SECRET`.
+4. Test card: `4242 4242 4242 4242`, any future expiry / CVC.
+
+### Notes
+
+- Locally with no `DATABASE_URL`, the backend falls back to a SQLite file
+  (`dev.db`) so you can develop without Postgres. With Docker, set
+  `DATABASE_URL=postgresql://canvas:canvas@postgres:5432/research_canvas`
+  (host is `postgres`, the compose service name).
+- Set `COOKIE_SECURE=true` in production (HTTPS) so the session cookie is `Secure`.
+- A user is only marked subscribed via the **verified Stripe webhook** — never
+  from the browser redirect.

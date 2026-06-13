@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useEditor, createShapeId, createBindingId } from "tldraw";
 import { SettingsPanel, ImageSource, VideoSource } from "./SettingsPanel";
+import { UpgradeModal } from "./UpgradeModal";
+import { useAuth } from "../contexts/AuthContext";
 
 const SIZE_MAP = {
   large: { w: 380, h: 360 },
@@ -15,13 +17,22 @@ export function PromptBar() {
   const [topic, setTopic] = useState("");
   const [loading, setLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [imageSource, setImageSource] = useState<ImageSource>("wikipedia");
   const [videoSource, setVideoSource] = useState<VideoSource>("youtube");
   const editor = useEditor();
+  const { quotaReached, refresh } = useAuth();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!topic.trim() || loading) return;
+
+    // Client-side guard so over-limit users see the upgrade flow instead of a
+    // 401/402 stream error. The backend is still the hard enforcer.
+    if (quotaReached) {
+      setUpgradeOpen(true);
+      return;
+    }
 
     setLoading(true);
 
@@ -179,11 +190,18 @@ export function PromptBar() {
         eventSource.close();
         setLoading(false);
         setTopic("");
+        // Sync the remaining-runs counter after a successful run.
+        refresh();
       });
 
       eventSource.onerror = () => {
         eventSource.close();
         setLoading(false);
+        // A run may have failed because quota was exhausted server-side
+        // (EventSource can't read the 402 body, so re-check usage).
+        refresh().then(() => {
+          if (quotaReached) setUpgradeOpen(true);
+        });
         console.error("SSE connection error");
       };
     } catch (err) {
@@ -227,6 +245,7 @@ export function PromptBar() {
         videoSource={videoSource}
         onVideoSourceChange={setVideoSource}
       />
+      <UpgradeModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
     </>
   );
 }
