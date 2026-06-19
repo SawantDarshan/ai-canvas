@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../contexts/AuthContext";
 import { UpgradeModal } from "../components/UpgradeModal";
 
 function renderWithAuth(ui: ReactNode) {
-  return render(<AuthProvider>{ui}</AuthProvider>);
+  return render(
+    <MemoryRouter>
+      <AuthProvider>{ui}</AuthProvider>
+    </MemoryRouter>
+  );
 }
 
 describe("UpgradeModal", () => {
@@ -37,20 +42,19 @@ describe("UpgradeModal", () => {
   it("shows the upgrade call-to-action when open", () => {
     renderWithAuth(<UpgradeModal open={true} onClose={() => {}} />);
     expect(
-      screen.getByRole("button", { name: /Upgrade — unlimited research/ })
+      screen.getByRole("button", { name: /Upgrade to Pro/ })
     ).toBeInTheDocument();
   });
 
   it("calls the checkout endpoint on upgrade", async () => {
     const fetchMock = vi.fn(() =>
-      Promise.resolve({ ok: true, json: () => Promise.resolve({ url: "https://stripe.test/x" }) })
+      Promise.resolve({ ok: true, json: () => Promise.resolve({ subscription_id: "sub_test", key_id: "rzp_test" }) })
     );
     vi.stubGlobal("fetch", fetchMock);
-    // jsdom has no navigation; stub location with a writable href.
-    vi.stubGlobal("location", { href: "" } as Location);
+    vi.stubGlobal("Razorpay", vi.fn(() => ({ open: vi.fn() })));
 
     renderWithAuth(<UpgradeModal open={true} onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: /Upgrade — unlimited research/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Upgrade to Pro/ }));
 
     await vi.waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(

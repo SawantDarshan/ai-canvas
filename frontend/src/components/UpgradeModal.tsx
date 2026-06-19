@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
 export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { freeLimit } = useAuth();
+  const { tierLabel, startCheckout } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -12,22 +14,9 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/billing/checkout", {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        setError("Billing isn't available right now. Please try again later.");
-        setLoading(false);
-        return;
-      }
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        setError("Could not start checkout.");
-        setLoading(false);
-      }
+      await startCheckout("pro");
+      setError("Billing isn't available right now. Please try again later.");
+      setLoading(false);
     } catch {
       setError("Could not start checkout.");
       setLoading(false);
@@ -59,10 +48,11 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
           border: "1px solid rgba(255,255,255,0.1)",
         }}
       >
-        <h2 style={{ margin: "0 0 8px", fontSize: 22 }}>Upgrade to unlimited</h2>
+        <h2 style={{ margin: "0 0 8px", fontSize: 22 }}>Upgrade your plan</h2>
         <p style={{ margin: "0 0 20px", opacity: 0.75, lineHeight: 1.5 }}>
-          You've used all {freeLimit} of your free research runs. Subscribe for
-          unlimited deep research, image and video cards, and priority processing.
+          You've used all your research runs on the {tierLabel} plan. Upgrade to
+          Pro for unlimited deep research, image and video cards, and priority
+          processing.
         </p>
         {error && (
           <p style={{ color: "#ff7878", margin: "0 0 12px", fontSize: 14 }}>{error}</p>
@@ -83,10 +73,10 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
             opacity: loading ? 0.7 : 1,
           }}
         >
-          {loading ? "Starting checkout..." : "Upgrade — unlimited research"}
+          {loading ? "Starting checkout..." : "Upgrade to Pro — unlimited"}
         </button>
         <button
-          onClick={onClose}
+          onClick={() => navigate("/pricing")}
           style={{
             width: "100%",
             marginTop: 10,
@@ -99,7 +89,7 @@ export function UpgradeModal({ open, onClose }: { open: boolean; onClose: () => 
             cursor: "pointer",
           }}
         >
-          Maybe later
+          Compare all plans
         </button>
       </div>
     </div>

@@ -7,25 +7,30 @@ interface AuthUser {
   picture: string | null;
 }
 
+type Tier = "free" | "plus" | "pro";
+
 interface AuthContextValue {
   user: AuthUser | null;
   queryCount: number;
-  freeLimit: number;
+  tier: Tier;
+  tierLabel: string;
+  limit: number | null;
   isSubscribed: boolean;
   loading: boolean;
-  /** Free runs left (0 when subscribed is irrelevant — check isSubscribed). */
-  runsLeft: number;
-  /** True when a free user has hit the limit and is not subscribed. */
+  runsLeft: number | null;
   quotaReached: boolean;
   login: () => void;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  startCheckout: (tier: "plus" | "pro") => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   queryCount: 0,
-  freeLimit: 5,
+  tier: "free",
+  tierLabel: "Free",
+  limit: 5,
   isSubscribed: false,
   loading: true,
   runsLeft: 5,
@@ -33,12 +38,15 @@ const AuthContext = createContext<AuthContextValue>({
   login: () => {},
   logout: async () => {},
   refresh: async () => {},
+  startCheckout: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [queryCount, setQueryCount] = useState(0);
-  const [freeLimit, setFreeLimit] = useState(5);
+  const [tier, setTier] = useState<Tier>("free");
+  const [tierLabel, setTierLabel] = useState("Free");
+  const [limit, setLimit] = useState<number | null>(5);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -49,7 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await res.json();
         setUser(data.user);
         setQueryCount(data.query_count);
-        setFreeLimit(data.free_limit);
+        setTier((data.tier as Tier) ?? "free");
+        setTierLabel(data.tier_label ?? "Free");
+        setLimit(data.limit === undefined ? data.free_limit ?? 5 : data.limit);
         setIsSubscribed(data.is_subscribed);
       } else {
         setUser(null);
@@ -73,18 +83,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     setUser(null);
     setQueryCount(0);
+    setTier("free");
     setIsSubscribed(false);
   }, []);
 
-  const runsLeft = Math.max(0, freeLimit - queryCount);
-  const quotaReached = !isSubscribed && runsLeft <= 0;
+  const startCheckout = useCallback(async (selected: "plus" | "pro") => {
+    const res = await fetch("/api/billing/checkout", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tier: selected }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.subscription_id || !data.key_id) return;
+
+    const options = {
+      key: data.key_id,
+      subscription_id: data.subscription_id,
+      handler: async (response: { razorpay_payment_id: string; razorpay_subscription_id: string; razorpay_signature: string }) => {
+        await fetch("/api/billing/verify", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(response),
+        });
+        refresh();
+      },
+      modal: { ondismiss: () => {} },
+    };
+    new (window as any).Razorpay(options).open();
+  }, [refresh]);
+
+  const runsLeft = limit === null ? null : Math.max(0, limit - queryCount);
+  const quotaReached = runsLeft !== null && runsLeft <= 0;
 
   return (
     <AuthContext.Provider
       value={{
         user,
         queryCount,
-        freeLimit,
+        tier,
+        tierLabel,
+        limit,
         isSubscribed,
         loading,
         runsLeft,
@@ -92,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         logout,
         refresh,
+        startCheckout,
       }}
     >
       {children}

@@ -75,9 +75,10 @@ cp .env.example .env
 
 ## Setup auth & payments
 
-The app requires users to sign in with Google and gives each account **5 free
-research runs**. After that, an unlimited monthly subscription is required,
-billed through Stripe.
+The app requires users to sign in with Google. Each account starts on the
+**Free** plan (5 lifetime research runs). Two paid tiers — **Plus** (monthly
+run allowance) and **Pro** (unlimited) — are billed through Razorpay. See the
+in-app `/pricing` page for the full comparison.
 
 ### 1. Google OAuth (login)
 
@@ -89,17 +90,18 @@ billed through Stripe.
    `GOOGLE_CLIENT_SECRET`.
 5. Set `SESSION_SECRET` to a long random string.
 
-### 2. Stripe (subscriptions)
+### 2. Razorpay (subscriptions)
 
-1. In the [Stripe dashboard](https://dashboard.stripe.com) create a **Product**
-   with a recurring monthly **Price**, and copy the price id into `STRIPE_PRICE_ID`.
-2. Copy your test secret key into `STRIPE_SECRET_KEY` (starts with `sk_test_`).
-3. For local webhooks, run the Stripe CLI:
-   ```bash
-   stripe listen --forward-to localhost:8000/api/billing/webhook
-   ```
-   Copy the printed signing secret (`whsec_...`) into `STRIPE_WEBHOOK_SECRET`.
-4. Test card: `4242 4242 4242 4242`, any future expiry / CVC.
+1. In the [Razorpay dashboard](https://dashboard.razorpay.com) create **one Plan
+   per paid tier** (recurring monthly). Copy the plan ids
+   into `RAZORPAY_PLAN_ID_PLUS` and `RAZORPAY_PLAN_ID_PRO`. (Tier run limits live
+   in `backend/app/tiers.py`.)
+2. Copy your test key id into `RAZORPAY_KEY_ID` (starts with `rzp_test_`)
+   and key secret into `RAZORPAY_KEY_SECRET`.
+3. For local webhooks, configure your webhook endpoint in Razorpay dashboard:
+   `http://localhost:8000/api/billing/webhook`
+   Copy the webhook secret into `RAZORPAY_WEBHOOK_SECRET`.
+4. Test card: `4111 1111 1111 1111`, any future expiry / CVC.
 
 ### Notes
 
@@ -108,5 +110,4 @@ billed through Stripe.
   `DATABASE_URL=postgresql://canvas:canvas@postgres:5432/research_canvas`
   (host is `postgres`, the compose service name).
 - Set `COOKIE_SECURE=true` in production (HTTPS) so the session cookie is `Secure`.
-- A user is only marked subscribed via the **verified Stripe webhook** — never
-  from the browser redirect.
+- A user's tier is only set via the **verified Razorpay webhook** — never from the

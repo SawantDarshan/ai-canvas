@@ -16,8 +16,12 @@ class User(Base):
     picture: Mapped[str | None] = mapped_column(String(1024), nullable=True)
 
     query_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    tier: Mapped[str] = mapped_column(String(16), default="free", nullable=False)
     is_subscribed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    stripe_customer_id: Mapped[str | None] = mapped_column(
+    quota_period_start: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    razorpay_customer_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True, index=True
     )
 

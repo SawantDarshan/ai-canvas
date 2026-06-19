@@ -1,7 +1,8 @@
 import json
+import hmac
+import hashlib
 
 import pytest
-import stripe
 
 from app.db import AsyncSessionLocal
 from app.models import User
@@ -17,20 +18,28 @@ async def _get_user(user_id: int) -> User:
 
 @pytest.mark.asyncio
 async def test_webhook_marks_user_subscribed(client, monkeypatch):
-    user = await create_user(stripe_customer_id="cus_abc", is_subscribed=False)
+    user = await create_user(razorpay_customer_id="cust_abc", is_subscribed=False)
 
     event = {
-        "type": "checkout.session.completed",
-        "data": {"object": {"customer": "cus_abc"}},
+        "event": "subscription.charged",
+        "payload": {
+            "subscription": {
+                "entity": {
+                    "customer_id": "cust_abc",
+                    "notes": {"tier": "pro"},
+                }
+            }
+        }
     }
-    monkeypatch.setattr(
-        stripe.Webhook, "construct_event", lambda payload, sig, secret: event
-    )
+    payload = json.dumps(event).encode()
+    secret = "test_secret"
+    signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+    monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", secret)
 
     response = await client.post(
         "/api/billing/webhook",
-        content=json.dumps(event),
-        headers={"stripe-signature": "test"},
+        content=payload,
+        headers={"x-razorpay-signature": signature},
     )
     assert response.status_code == 200
     refreshed = await _get_user(user.id)
@@ -39,20 +48,27 @@ async def test_webhook_marks_user_subscribed(client, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_webhook_cancellation_unsubscribes(client, monkeypatch):
-    user = await create_user(stripe_customer_id="cus_xyz", is_subscribed=True)
+    user = await create_user(razorpay_customer_id="cust_xyz", is_subscribed=True)
 
     event = {
-        "type": "customer.subscription.deleted",
-        "data": {"object": {"customer": "cus_xyz"}},
+        "event": "subscription.cancelled",
+        "payload": {
+            "subscription": {
+                "entity": {
+                    "customer_id": "cust_xyz",
+                }
+            }
+        }
     }
-    monkeypatch.setattr(
-        stripe.Webhook, "construct_event", lambda payload, sig, secret: event
-    )
+    payload = json.dumps(event).encode()
+    secret = "test_secret"
+    signature = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+    monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", secret)
 
     response = await client.post(
         "/api/billing/webhook",
-        content=json.dumps(event),
-        headers={"stripe-signature": "test"},
+        content=payload,
+        headers={"x-razorpay-signature": signature},
     )
     assert response.status_code == 200
     refreshed = await _get_user(user.id)
@@ -61,14 +77,11 @@ async def test_webhook_cancellation_unsubscribes(client, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_webhook_bad_signature_rejected(client, monkeypatch):
-    def _raise(payload, sig, secret):
-        raise stripe.error.SignatureVerificationError("bad", sig)
-
-    monkeypatch.setattr(stripe.Webhook, "construct_event", _raise)
+    monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "test_secret")
     response = await client.post(
         "/api/billing/webhook",
         content=b"{}",
-        headers={"stripe-signature": "bad"},
+        headers={"x-razorpay-signature": "bad"},
     )
     assert response.status_code == 400
 
