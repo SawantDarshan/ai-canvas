@@ -1,7 +1,13 @@
 import json
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth import require_user
+from app.db import get_db
+from app.models import User
+from app.usage import check_and_consume_quota
 
 router = APIRouter(prefix="/api")
 
@@ -18,8 +24,14 @@ class ResearchRequest(BaseModel):
     topic: str
 
 @router.post("/research")
-async def research(request: ResearchRequest):
+async def research(
+    request: ResearchRequest,
+    user: User = Depends(require_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Non-streaming research endpoint — returns all cards at once."""
+    await check_and_consume_quota(user, db)
+
     from app.agents.orchestrator import orchestrator_agent
     from app.agents.researcher import research_agent
     from app.agents.image_agent import image_agent
@@ -59,8 +71,14 @@ async def research_stream(
     topic: str = Query(..., min_length=1, max_length=200),
     image_source: str = Query(default="wikipedia"),
     video_source: str = Query(default="youtube"),
+    user: User = Depends(require_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """SSE streaming endpoint — streams cards as agents produce them."""
+
+    # Enforce quota before opening the stream so over-limit users get a clean
+    # 402 instead of a half-broken event stream.
+    await check_and_consume_quota(user, db)
 
     async def event_generator():
         from app.agents.orchestrator import orchestrator_agent
